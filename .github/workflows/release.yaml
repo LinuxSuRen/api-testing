@@ -56,6 +56,8 @@ jobs:
 
   image:
     runs-on: ubuntu-22.04
+    env:
+      BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -113,8 +115,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           platforms: linux/amd64,linux/arm64
-          provenance: false
-          sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: VERSION=${{ steps.vars.outputs.tag }}
