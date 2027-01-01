@@ -18,7 +18,7 @@ func TestPlanCommandCreateValidateAndReplay(t *testing.T) {
 	require.NoError(t, os.WriteFile(source, []byte("name: empty\nitems: []\n"), 0644))
 
 	create := createPlanCommand()
-	create.SetArgs([]string{"create", "--source", source, "--output", planPath, "--seed", "11"})
+	create.SetArgs([]string{"create", "--source", source, "--output", planPath, "--request-timeout", "11s"})
 	require.NoError(t, create.Execute())
 
 	validate := createPlanCommand()
@@ -35,6 +35,9 @@ func TestPlanCommandCreateValidateAndReplay(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, plan.StatusPassed, result.Status)
 	require.Contains(t, output.String(), "wrote result")
+	manifest, err := plan.ReadPlan(planPath)
+	require.NoError(t, err)
+	require.Equal(t, "11s", manifest.Execution.Timeout)
 }
 
 func TestPlanReplayRejectsChangedSource(t *testing.T) {

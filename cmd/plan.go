@@ -31,8 +31,6 @@ type planOptions struct {
 	source  string
 	output  string
 	name    string
-	seed    int64
-	offline bool
 	timeout time.Duration
 }
 
@@ -64,7 +62,7 @@ func createPlanCreateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			manifest := plan.NewPlan(id, opt.name, relative, digest, plan.Execution{Seed: opt.seed, Offline: opt.offline, Timeout: formatDuration(opt.timeout)})
+			manifest := plan.NewPlan(id, opt.name, relative, digest, plan.Execution{Timeout: formatDuration(opt.timeout)})
 			if err = plan.WritePlan(opt.output, manifest); err != nil {
 				return err
 			}
@@ -76,9 +74,7 @@ func createPlanCreateCommand() *cobra.Command {
 	flags.StringVar(&opt.source, "source", "", "Local test suite path")
 	flags.StringVar(&opt.output, "output", "", "Plan output path")
 	flags.StringVar(&opt.name, "name", "", "Human-readable plan name")
-	flags.Int64Var(&opt.seed, "seed", 0, "Deterministic execution seed")
-	flags.BoolVar(&opt.offline, "offline", true, "Disable external model providers during replay")
-	flags.DurationVar(&opt.timeout, "timeout", 0, "Per-request timeout recorded in the plan")
+	flags.DurationVar(&opt.timeout, "request-timeout", 0, "Per-request timeout recorded in the plan")
 	return command
 }
 
@@ -128,7 +124,11 @@ func createPlanReplayCommand() *cobra.Command {
 			runCommand := createRunCommand()
 			runCommand.SetOut(command.OutOrStdout())
 			runCommand.SetErr(command.ErrOrStderr())
-			runCommand.SetArgs([]string{"--pattern", sourcePath})
+			runArgs := []string{"--pattern", sourcePath}
+			if manifest.Execution.Timeout != "" {
+				runArgs = append(runArgs, "--request-timeout", manifest.Execution.Timeout)
+			}
+			runCommand.SetArgs(runArgs)
 			runErr := runCommand.Execute()
 			finished := time.Now().UTC()
 			status := plan.StatusPassed

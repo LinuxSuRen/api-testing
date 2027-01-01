@@ -62,8 +62,6 @@ type Source struct {
 
 // Execution contains options that affect deterministic replay.
 type Execution struct {
-	Seed    int64  `json:"seed"`
-	Offline bool   `json:"offline"`
 	Timeout string `json:"timeout,omitempty"`
 }
 

@@ -11,8 +11,7 @@ atest plan create \
   --source sample/testsuite-gitlab.yaml \
   --output .atest/gitlab.plan.json \
   --name gitlab \
-  --seed 42 \
-  --offline
+  --request-timeout 30s
 ```
 
 The plan stores a relative source path and its SHA-256 digest. The digest makes
@@ -25,7 +24,7 @@ atest plan validate .atest/gitlab.plan.json
 ```
 
 Validation rejects unknown JSON fields, unsupported schema versions, missing
-identifiers, malformed digests, and invalid timeout values.
+identifiers, malformed digests, and invalid request timeout values.
 
 ## Replay a plan
 
@@ -35,11 +34,11 @@ atest plan replay \
   --result .atest/gitlab.result.json
 ```
 
-Replay verifies the source digest before invoking the existing `atest run`
-path. A result manifest records the plan digest, run identifier, timestamps,
-status, and an error when execution fails. The source file must be local in
-this first version. Remote sources and extension capability snapshots are
-planned for a later schema revision.
+Replay verifies the source digest, passes the recorded request timeout to the
+existing `atest run` path, and writes a result manifest with the plan digest,
+run identifier, timestamps, status, and an error when execution fails. The
+source file must be local in this first version. Remote sources and extension
+capability snapshots are planned for a later schema revision.
 
 ## Compatibility
 

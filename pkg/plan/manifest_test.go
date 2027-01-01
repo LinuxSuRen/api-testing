@@ -11,7 +11,7 @@ import (
 )
 
 func validPlan() Plan {
-	return NewPlan("plan-1", "demo", "suite.yaml", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Execution{Seed: 7, Offline: true, Timeout: "30s"})
+	return NewPlan("plan-1", "demo", "suite.yaml", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Execution{Timeout: "30s"})
 }
 
 func TestPlanRoundTripAndDigest(t *testing.T) {
