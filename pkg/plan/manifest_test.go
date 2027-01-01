@@ -34,6 +34,28 @@ func TestPlanRejectsUnknownFields(t *testing.T) {
 	assert.ErrorContains(t, err, "unknown field")
 }
 
+func TestPlanValidationErrors(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(*Plan)
+		want string
+	}{
+		{name: "schema", edit: func(value *Plan) { value.Schema = "atest.dev/plan/v0" }, want: "unsupported plan schema"},
+		{name: "id", edit: func(value *Plan) { value.ID = "" }, want: "plan id is required"},
+		{name: "source path", edit: func(value *Plan) { value.Source.Path = "" }, want: "plan source path is required"},
+		{name: "source digest", edit: func(value *Plan) { value.Source.SHA256 = "bad" }, want: "lowercase 64-character"},
+		{name: "timeout", edit: func(value *Plan) { value.Execution.Timeout = "invalid" }, want: "invalid execution timeout"},
+		{name: "extension", edit: func(value *Plan) { value.Extensions = []Extension{{}} }, want: "extension 0 name is required"},
+	}
+	for _, item := range tests {
+		t.Run(item.name, func(t *testing.T) {
+			value := validPlan()
+			item.edit(&value)
+			assert.ErrorContains(t, value.Validate(), item.want)
+		})
+	}
+}
+
 func TestResultValidation(t *testing.T) {
 	start := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
 	result := NewResult(validPlan(), "run-1", start, start.Add(time.Second), StatusPassed, nil)
@@ -41,6 +63,27 @@ func TestResultValidation(t *testing.T) {
 
 	result.Status = "running"
 	assert.ErrorContains(t, result.Validate(), "unsupported result status")
+}
+
+func TestResultValidationErrors(t *testing.T) {
+	start := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name string
+		edit func(*Result)
+		want string
+	}{
+		{name: "schema", edit: func(value *Result) { value.Schema = "atest.dev/result/v0" }, want: "unsupported result schema"},
+		{name: "identifiers", edit: func(value *Result) { value.RunID = "" }, want: "planId, planDigest, and runId are required"},
+		{name: "status", edit: func(value *Result) { value.Status = "running" }, want: "unsupported result status"},
+		{name: "time", edit: func(value *Result) { value.FinishedAt = start.Add(-time.Second) }, want: "finishedAt cannot be before"},
+	}
+	for _, item := range tests {
+		t.Run(item.name, func(t *testing.T) {
+			value := NewResult(validPlan(), "run-1", start, start.Add(time.Second), StatusPassed, nil)
+			item.edit(&value)
+			assert.ErrorContains(t, value.Validate(), item.want)
+		})
+	}
 }
 
 func TestFileSHA256(t *testing.T) {
