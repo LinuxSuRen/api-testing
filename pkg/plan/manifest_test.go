@@ -65,6 +65,25 @@ func TestResultValidation(t *testing.T) {
 	assert.ErrorContains(t, result.Validate(), "unsupported result status")
 }
 
+func TestResultRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "result.json")
+	start := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	expected := NewResult(validPlan(), "run-1", start, start.Add(time.Second), StatusFailed, assert.AnError)
+	require.NoError(t, WriteResult(path, expected))
+
+	actual, err := ReadResult(path)
+	require.NoError(t, err)
+	assert.Equal(t, expected, actual)
+}
+
+func TestManifestReadAndWriteErrors(t *testing.T) {
+	_, err := ReadPlan(filepath.Join(t.TempDir(), "missing.json"))
+	assert.Error(t, err)
+	_, err = ReadResult(filepath.Join(t.TempDir(), "missing.json"))
+	assert.Error(t, err)
+	assert.ErrorContains(t, WritePlan(filepath.Join(t.TempDir(), "invalid.json"), Plan{}), "unsupported plan schema")
+}
+
 func TestResultValidationErrors(t *testing.T) {
 	start := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
 	tests := []struct {
