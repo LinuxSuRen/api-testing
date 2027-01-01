@@ -69,5 +69,20 @@ func TestExtensionCmd(t *testing.T) {
 		command.SetArgs([]string{"orm", "--output", tmpDownloadDir, "--registry", registry})
 		err = command.Execute()
 		assert.Error(t, err)
+
+		// explicit --os and --arch flags override downloader defaults
+		d2 := downloader.NewStoreDownloader()
+		d2.WithRegistry(registry)
+		d2.WithInsecure(true)
+		d2.WithBasicAuth("", "")
+		d2.WithOS("unsupported-os")
+		d2.WithArch("unsupported-arch")
+		d2.WithRoundTripper(nil)
+
+		cmdOverride := createExtensionCommand(d2)
+		cmdOverride.SetOut(io.Discard)
+		cmdOverride.SetArgs([]string{"git", "--output", tmpDownloadDir, "--registry", registry, "--os", "linux", "--arch", "amd64"})
+		err = cmdOverride.Execute()
+		assert.NoError(t, err)
 	})
 }

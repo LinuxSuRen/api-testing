@@ -63,8 +63,12 @@ func createExtensionCommand(ociDownloader downloader.PlatformAwareOCIDownloader)
 }
 
 func (o *extensionOption) runE(cmd *cobra.Command, args []string) (err error) {
-	o.ociDownloader.WithOS(o.os)
-	o.ociDownloader.WithArch(o.arch)
+	if cmd.Flags().Changed("os") {
+		o.ociDownloader.WithOS(o.os)
+	}
+	if cmd.Flags().Changed("arch") {
+		o.ociDownloader.WithArch(o.arch)
+	}
 	o.ociDownloader.WithRegistry(o.registry)
 	o.ociDownloader.WithImagePrefix(o.imagePrefix)
 	o.ociDownloader.WithTimeout(o.timeout)
