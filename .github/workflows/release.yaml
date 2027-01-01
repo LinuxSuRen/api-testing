@@ -133,7 +133,7 @@ jobs:
       fail-fast: false
       matrix:
         # see https://github.com/actions/runner-images
-        os: [ubuntu-latest, windows-latest, macos-latest, macos-14]
+        os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@0ad4b8fadaa221de15dcec353f45205ec38ea70b  # v4.1.4
@@ -156,7 +156,7 @@ jobs:
       - name: Install Python 3.11.4
         uses: actions/setup-python@v4
         with:
-          python-version: '3.11.4'
+          python-version: '3.11'
       - name: Upload to Draft
         env:
           GITHUB_TOKEN: ${{ secrets.GH_PUBLISH_SECRETS }}

@@ -52,6 +52,7 @@ Available Commands:
   func        Print all the supported functions
   help        Help about any command
   json        Print the JSON schema of the test suites struct
+  plan        Create and replay deterministic test plans
   run         Run the test suite
   sample      Generate a sample test case YAML file
   server      Run as a server mode
@@ -63,6 +64,10 @@ Flags:
 
 Use "atest [command] --help" for more information about a command.
 ```
+
+For reproducible local runs, use `atest plan create`, `atest plan validate`,
+and `atest plan replay`. See the [deterministic test plan guide](docs/plan.md)
+for the manifest format and current limitations.
 
 below is an example of the usage, and you could see the report as well:
 
