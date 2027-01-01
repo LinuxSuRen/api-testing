@@ -142,7 +142,7 @@ jobs:
       - name: Install Python 3.11.4
         uses: actions/setup-python@v4
         with:
-          python-version: '3.11.4'
+          python-version: '3.11'
       - name: Build Desktop on Windows
         if: runner.os == 'Windows'
         env:

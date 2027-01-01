@@ -156,7 +156,7 @@ jobs:
       - name: Install Python 3.11.4
         uses: actions/setup-python@v4
         with:
-          python-version: '3.11.4'
+          python-version: '3.11'
       - name: Upload to Draft
         env:
           GITHUB_TOKEN: ${{ secrets.GH_PUBLISH_SECRETS }}
