@@ -27,7 +27,7 @@
         "@electron-forge/plugin-fuses": "^7.10.2",
         "@electron-forge/publisher-github": "^7.10.2",
         "@electron/fuses": "^1.8.0",
-        "electron": "^37.2.5",
+        "electron": "^42.11.16",
         "electron-wix-msi": "^5.1.3",
         "jest": "^30.0.4",
         "node-abi": "^4.15.0"
