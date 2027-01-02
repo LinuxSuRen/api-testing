@@ -46,6 +46,7 @@ func TestPlanValidationErrors(t *testing.T) {
 		{name: "source digest", edit: func(value *Plan) { value.Source.SHA256 = "bad" }, want: "lowercase 64-character"},
 		{name: "timeout", edit: func(value *Plan) { value.Execution.Timeout = "invalid" }, want: "invalid execution timeout"},
 		{name: "extension", edit: func(value *Plan) { value.Extensions = []Extension{{}} }, want: "extension 0 name is required"},
+		{name: "extension digest", edit: func(value *Plan) { value.Extensions = []Extension{{Name: "store", Digest: "bad"}} }, want: "extension 0 digest must be"},
 	}
 	for _, item := range tests {
 		t.Run(item.name, func(t *testing.T) {
@@ -54,6 +55,18 @@ func TestPlanValidationErrors(t *testing.T) {
 			assert.ErrorContains(t, value.Validate(), item.want)
 		})
 	}
+}
+
+func TestParseExtensionSpec(t *testing.T) {
+	value, err := ParseExtensionSpec(" store-git@1.2.3#0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef ")
+	require.NoError(t, err)
+	assert.Equal(t, Extension{Name: "store-git", Version: "1.2.3", Digest: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}, value)
+
+	value, err = ParseExtensionSpec("terminal")
+	require.NoError(t, err)
+	assert.Equal(t, Extension{Name: "terminal"}, value)
+	assert.ErrorContains(t, func() error { _, err := ParseExtensionSpec(""); return err }(), "specification is required")
+	assert.ErrorContains(t, func() error { _, err := ParseExtensionSpec("#bad"); return err }(), "extension digest must be")
 }
 
 func TestResultValidation(t *testing.T) {

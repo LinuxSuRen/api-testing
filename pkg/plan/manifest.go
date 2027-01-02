@@ -28,6 +28,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -72,6 +73,33 @@ type Extension struct {
 	Digest  string `json:"digest,omitempty"`
 }
 
+// ParseExtensionSpec parses name[@version][#sha256] metadata from the CLI.
+func ParseExtensionSpec(value string) (Extension, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return Extension{}, errors.New("extension specification is required")
+	}
+	parts := strings.SplitN(value, "#", 2)
+	nameVersion := strings.TrimSpace(parts[0])
+	digest := ""
+	if len(parts) == 2 {
+		digest = strings.TrimSpace(parts[1])
+		if !sha256Pattern.MatchString(digest) {
+			return Extension{}, errors.New("extension digest must be a lowercase 64-character hexadecimal digest")
+		}
+	}
+	parts = strings.SplitN(nameVersion, "@", 2)
+	name := strings.TrimSpace(parts[0])
+	if name == "" {
+		return Extension{}, errors.New("extension name is required")
+	}
+	version := ""
+	if len(parts) == 2 {
+		version = strings.TrimSpace(parts[1])
+	}
+	return Extension{Name: name, Version: version, Digest: digest}, nil
+}
+
 // Result records the outcome of a replay.
 type Result struct {
 	Schema      string            `json:"schema"`
@@ -110,6 +138,9 @@ func (p Plan) Validate() error {
 		if strings.TrimSpace(extension.Name) == "" {
 			return fmt.Errorf("extension %d name is required", i)
 		}
+		if extension.Digest != "" && !sha256Pattern.MatchString(extension.Digest) {
+			return fmt.Errorf("extension %d digest must be a lowercase 64-character hexadecimal digest", i)
+		}
 	}
 	return nil
 }
@@ -138,7 +169,20 @@ func NewPlan(id, name, sourcePath, sourceSHA string, execution Execution) Plan {
 
 // NewResult constructs a result with the current schema version.
 func NewResult(plan Plan, runID string, startedAt, finishedAt time.Time, status Status, runErr error) Result {
-	result := Result{Schema: SchemaVersion, PlanID: plan.ID, PlanDigest: Digest(plan), RunID: runID, StartedAt: startedAt.UTC(), FinishedAt: finishedAt.UTC(), Status: status}
+	result := Result{
+		Schema:     SchemaVersion,
+		PlanID:     plan.ID,
+		PlanDigest: Digest(plan),
+		RunID:      runID,
+		StartedAt:  startedAt.UTC(),
+		FinishedAt: finishedAt.UTC(),
+		Status:     status,
+		Environment: map[string]string{
+			"go":   runtime.Version(),
+			"os":   runtime.GOOS,
+			"arch": runtime.GOARCH,
+		},
+	}
 	if runErr != nil {
 		result.Error = runErr.Error()
 	}
