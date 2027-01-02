@@ -28,10 +28,11 @@ import (
 )
 
 type planOptions struct {
-	source  string
-	output  string
-	name    string
-	timeout time.Duration
+	source     string
+	output     string
+	name       string
+	timeout    time.Duration
+	extensions []string
 }
 
 func createPlanCommand() *cobra.Command {
@@ -62,7 +63,12 @@ func createPlanCreateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			extensions, err := parsePlanExtensions(opt.extensions)
+			if err != nil {
+				return err
+			}
 			manifest := plan.NewPlan(id, opt.name, relative, digest, plan.Execution{Timeout: formatDuration(opt.timeout)})
+			manifest.Extensions = extensions
 			if err = plan.WritePlan(opt.output, manifest); err != nil {
 				return err
 			}
@@ -75,6 +81,7 @@ func createPlanCreateCommand() *cobra.Command {
 	flags.StringVar(&opt.output, "output", "", "Plan output path")
 	flags.StringVar(&opt.name, "name", "", "Human-readable plan name")
 	flags.DurationVar(&opt.timeout, "request-timeout", 0, "Per-request timeout recorded in the plan")
+	flags.StringArrayVar(&opt.extensions, "extension", nil, "Extension snapshot as name[@version][#sha256], repeatable")
 	return command
 }
 
@@ -152,4 +159,16 @@ func formatDuration(value time.Duration) string {
 		return ""
 	}
 	return value.String()
+}
+
+func parsePlanExtensions(values []string) ([]plan.Extension, error) {
+	result := make([]plan.Extension, 0, len(values))
+	for _, value := range values {
+		extension, err := plan.ParseExtensionSpec(value)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, extension)
+	}
+	return result, nil
 }

@@ -18,7 +18,7 @@ func TestPlanCommandCreateValidateAndReplay(t *testing.T) {
 	require.NoError(t, os.WriteFile(source, []byte("name: empty\nitems: []\n"), 0644))
 
 	create := createPlanCommand()
-	create.SetArgs([]string{"create", "--source", source, "--output", planPath, "--request-timeout", "11s"})
+	create.SetArgs([]string{"create", "--source", source, "--output", planPath, "--request-timeout", "11s", "--extension", "store-git@1.2.3#0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"})
 	require.NoError(t, create.Execute())
 
 	validate := createPlanCommand()
@@ -38,6 +38,7 @@ func TestPlanCommandCreateValidateAndReplay(t *testing.T) {
 	manifest, err := plan.ReadPlan(planPath)
 	require.NoError(t, err)
 	require.Equal(t, "11s", manifest.Execution.Timeout)
+	require.Equal(t, []plan.Extension{{Name: "store-git", Version: "1.2.3", Digest: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}, manifest.Extensions)
 }
 
 func TestPlanReplayRejectsChangedSource(t *testing.T) {
@@ -90,4 +91,17 @@ func TestPlanReplayWritesFailedResult(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, plan.StatusFailed, result.Status)
 	require.NotEmpty(t, result.Error)
+	require.NotEmpty(t, result.Environment["go"])
+	require.NotEmpty(t, result.Environment["os"])
+	require.NotEmpty(t, result.Environment["arch"])
+}
+
+func TestPlanCreateRejectsInvalidExtension(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "suite.yaml")
+	require.NoError(t, os.WriteFile(source, []byte("name: empty\nitems: []\n"), 0644))
+
+	create := createPlanCommand()
+	create.SetArgs([]string{"create", "--source", source, "--extension", "store-git#bad"})
+	require.ErrorContains(t, create.Execute(), "extension digest must be")
 }
